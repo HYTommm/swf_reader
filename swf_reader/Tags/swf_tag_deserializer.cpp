@@ -407,7 +407,7 @@ namespace swf_reader::tags
         tag.end_bounds = SwfStreamReaderExt::read_rect(reader);
         tag.start_edge_bounds = SwfStreamReaderExt::read_rect(reader);
         tag.end_edge_bounds = SwfStreamReaderExt::read_rect(reader);
-        tag.reserved = reader.read_ub(6);
+        tag.reserved = static_cast<u8>(reader.read_ub(6));
         tag.uses_non_scaling_strokes = reader.read_ub(1);
         tag.uses_scaling_strokes = reader.read_ub(1);
         tag.offset = reader.read_ui32();

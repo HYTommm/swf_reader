@@ -51,12 +51,14 @@ namespace swf_reader
 
     f32 SwfStreamReader::read_fixed8()
     {
-        return read_ui16() / 256.0f;
+        // SWF FIXED8 is 8.8 signed (the original C# used ReadUInt16).
+        return read_si16() / 256.0f;
     }
 
     f32 SwfStreamReader::read_fixed()
     {
-        return read_ui32() / 65536.0f;
+        // SWF FIXED is 16.16 signed.
+        return read_si32() / 65536.0f;
     }
 
     f32 SwfStreamReader::read_fb(const u32 bits)
