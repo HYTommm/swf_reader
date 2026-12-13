@@ -132,19 +132,22 @@ namespace swf_reader::shapes::records
         template<std::derived_from<StyleChangeShapeRecord> StyleChangeShapeRecord_T, typename Reader>
         ShapeRecord read(Reader& reader, bool allow_big_array, u32& fill_bits_count, u32& line_bits_count)
         {
+            // Value-initialize the records: the parser leaves fields that the
+            // flags/short-edge form omit untouched, and they must default to 0
+            // like the C# value types (and like the old boxed<T>() path).
             bool is_edge = reader.read_bit();
             if (is_edge)
             {
                 bool straight = reader.read_bit();
                 if (straight)
                 {
-                    StraightEdgeShapeRecord straight_edge;
+                    StraightEdgeShapeRecord straight_edge{};
                     read_record(straight_edge, reader, allow_big_array, fill_bits_count, line_bits_count);
                     return straight_edge;
                 }
                 else
                 {
-                    CurvedEdgeShapeRecord curved_edge;
+                    CurvedEdgeShapeRecord curved_edge{};
                     read_record(curved_edge, reader, allow_big_array, fill_bits_count, line_bits_count);
                     return curved_edge;
                 }
@@ -160,14 +163,14 @@ namespace swf_reader::shapes::records
 
                 if (static_cast<u8>(flags.flags))
                 {
-                    StyleChangeShapeRecord_T style_change;
+                    StyleChangeShapeRecord_T style_change{};
                     style_change.flags = flags;
                     read_record(style_change, reader, allow_big_array, fill_bits_count, line_bits_count);
                     return style_change;
                 }
                 else
                 {
-                    EndShapeRecord end_shape;
+                    EndShapeRecord end_shape{};
                     read_record(end_shape, reader, allow_big_array, fill_bits_count, line_bits_count);
                     return end_shape;
                 }
