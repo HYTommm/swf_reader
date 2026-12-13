@@ -27,7 +27,6 @@ namespace swf_reader::tags
             size = reader.read_si32();
         }
 
-        const Vec<u8> tag_data = reader.read_bytes(size);
-        return SwfTagData{ type, tag_data };
+        return SwfTagData{ type, reader.read_span(static_cast<usize>(size)) };
     }
 }

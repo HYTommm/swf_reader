@@ -46,6 +46,7 @@ namespace swf_reader
 
         u8 read_byte() override;
         Vec<u8> read_bytes(usize count) override;
+        std::span<const u8> read_span(usize count) override;
         Vec<u8> read_rest() override;
 
         std::string read_string() override;
@@ -72,6 +73,7 @@ namespace swf_reader
 
         u8 cached_byte_ = 0;
         u8 bits_left_ = 0;
+        Vec<u8> scratch_; // backing store for read_span on stream-backed readers
         std::streampos end_pos{};
 
         //Vec<u8> my_buffer = Vec<u8>(buffer_size);

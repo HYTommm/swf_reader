@@ -9,6 +9,7 @@
 #pragma once
 
 #include "cpp_base_type.h"
+#include <span>
 #include <string>
 #include <vector>
 #include "swf_stream_reader_ext.h"
@@ -48,6 +49,9 @@ namespace swf_reader
 
         virtual u8 read_byte() = 0;
         virtual Vec<u8> read_bytes(usize count) = 0;
+        // Borrowed view of the next `count` bytes. Valid only until the next
+        // read on this reader; memory-backed readers point into their buffer.
+        virtual std::span<const u8> read_span(usize count) = 0;
         virtual Vec<u8> read_rest() = 0;
 
         virtual std::string read_string() = 0;

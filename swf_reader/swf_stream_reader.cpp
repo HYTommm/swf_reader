@@ -175,6 +175,27 @@ namespace swf_reader
         return buffer;
     }
 
+    std::span<const u8> SwfStreamReader::read_span(const usize count)
+    {
+        align_to_byte();
+
+        if (memory_mode_)
+        {
+            const usize available = pos_ < size_ ? size_ - pos_ : 0;
+            const usize n = count < available ? count : available;
+            if (n == 0)
+            {
+                return {};
+            }
+            const std::span<const u8> view(data_ + pos_, n);
+            pos_ += n;
+            return view;
+        }
+
+        scratch_ = read_bytes(count);
+        return { scratch_.data(), scratch_.size() };
+    }
+
     Vec<u8> SwfStreamReader::read_rest()
     {
         return read_bytes(bytes_left());
