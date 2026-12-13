@@ -128,6 +128,7 @@ namespace swf_reader
 
     u16 SwfStreamReader::read_ui16()
     {
+        align_to_byte();
         u16 value;
         read_raw(&value, sizeof(value));
         return value;
@@ -135,6 +136,7 @@ namespace swf_reader
 
     i16 SwfStreamReader::read_si16()
     {
+        align_to_byte();
         i16 value;
         read_raw(&value, sizeof(value));
         return value;
@@ -142,6 +144,7 @@ namespace swf_reader
 
     u32 SwfStreamReader::read_ui32()
     {
+        align_to_byte();
         u32 value;
         read_raw(&value, sizeof(value));
         return value;
@@ -149,6 +152,7 @@ namespace swf_reader
 
     i32 SwfStreamReader::read_si32()
     {
+        align_to_byte();
         i32 value;
         read_raw(&value, sizeof(value));
         return value;
@@ -156,6 +160,7 @@ namespace swf_reader
 
     u64 SwfStreamReader::read_ui64()
     {
+        align_to_byte();
         u64 value;
         read_raw(&value, sizeof(value));
         return value;
@@ -240,6 +245,7 @@ namespace swf_reader
 
     f32 SwfStreamReader::read_float()
     {
+        align_to_byte();
         f32 value;
         read_raw(&value, sizeof(value));
         return value;
@@ -282,8 +288,24 @@ namespace swf_reader
 
         while (bit_count_ < count)
         {
-            bit_buffer_ = (bit_buffer_ << 8) | read_raw_byte();
-            bit_count_ = static_cast<u8>(bit_count_ + 8);
+            // Memory-backed readers can refill 32 bits at once; bit_count_ is
+            // below count (<= 32) here, so the buffer never overflows 64 bits.
+            if (memory_mode_ && size_ - pos_ >= 4)
+            {
+                const u32 chunk =
+                    (static_cast<u32>(data_[pos_]) << 24) |
+                    (static_cast<u32>(data_[pos_ + 1]) << 16) |
+                    (static_cast<u32>(data_[pos_ + 2]) << 8) |
+                    static_cast<u32>(data_[pos_ + 3]);
+                pos_ += 4;
+                bit_buffer_ = (bit_buffer_ << 32) | chunk;
+                bit_count_ = static_cast<u8>(bit_count_ + 32);
+            }
+            else
+            {
+                bit_buffer_ = (bit_buffer_ << 8) | read_raw_byte();
+                bit_count_ = static_cast<u8>(bit_count_ + 8);
+            }
         }
 
         bit_count_ = static_cast<u8>(bit_count_ - count);
