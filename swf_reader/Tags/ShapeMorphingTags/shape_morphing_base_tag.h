@@ -9,6 +9,7 @@
 
 #pragma once
 #include "Tags/swf_tag_base.h"
+#include "Shapes/Records/shape_record.h"
 
 namespace swf_reader::tags::shape_morphing_tags
 {
@@ -19,7 +20,7 @@ namespace swf_reader::tags::shape_morphing_tags
         data::SwfRect start_bounds;
         data::SwfRect end_bounds;
         u32 offset;
-        Vec<Box<shapes::records::IShapeRecord>> start_edge;
-        Vec<Box<shapes::records::IShapeRecord>> end_edge;
+        Vec<shapes::records::ShapeRecord> start_edge;
+        Vec<shapes::records::ShapeRecord> end_edge;
     };
 }

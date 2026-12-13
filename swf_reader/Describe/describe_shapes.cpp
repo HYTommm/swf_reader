@@ -275,17 +275,13 @@ namespace swf_reader::describe
         }
 
         void describe_shape_records(const std::string_view name,
-                                    const Vec<Box<shapes::records::IShapeRecord>>& records,
+                                    const Vec<shapes::records::ShapeRecord>& records,
                                     IFieldVisitor& v)
         {
-            v.begin_list(name, "IShapeRecord[]", records.size());
-            for (const Box<shapes::records::IShapeRecord>& record : records)
+            v.begin_list(name, "ShapeRecord[]", records.size());
+            for (const shapes::records::ShapeRecord& record : records)
             {
-                if (record && describe({}, *record, v))
-                {
-                    continue;
-                }
-                v.field({}, "IShapeRecord", null_value());
+                std::visit([&](const auto& value) { describe({}, value, v); }, record);
             }
             v.end_list();
         }

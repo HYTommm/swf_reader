@@ -11,14 +11,8 @@
 #include "Tags/swf_tag_types.h"
 #include "i_swf_stream_reader.h"
 #include "i_shape_record.h"
+#include "shape_record.h"
 #include "style_change_shape_record.h"
-
-#include "end_shape_record.h"
-#include "straight_edge_shape_record.h"
-#include "curved_edge_shape_record.h"
-#include "style_change_shape_record_ex.h"
-#include "style_change_shape_record_rgb.h"
-#include "style_change_shape_record_rgba.h"
 namespace swf_reader::shapes::records
 {
     class ShapeRecordReader : public IShapeRecordVisitor<ISwfStreamReader, IShapeRecord&>
@@ -26,7 +20,7 @@ namespace swf_reader::shapes::records
     public:
 
         template<std::derived_from<StyleChangeShapeRecord> StyleChangeShapeRecord_T>
-        Box<IShapeRecord> read(ISwfStreamReader& reader, bool allow_big_array, u32& fill_bits_count, u32& line_bits_count)
+        ShapeRecord read(ISwfStreamReader& reader, bool allow_big_array, u32& fill_bits_count, u32& line_bits_count)
         {
             bool is_edge = reader.read_bit();
             if (is_edge)
@@ -34,14 +28,14 @@ namespace swf_reader::shapes::records
                 bool straight = reader.read_bit();
                 if (straight)
                 {
-                    Box<StraightEdgeShapeRecord> straight_edge = boxed<StraightEdgeShapeRecord>();
-                    straight_edge->accept_visitor(*this, reader, allow_big_array, fill_bits_count, line_bits_count);
+                    StraightEdgeShapeRecord straight_edge;
+                    straight_edge.accept_visitor(*this, reader, allow_big_array, fill_bits_count, line_bits_count);
                     return straight_edge;
                 }
                 else
                 {
-                    Box<CurvedEdgeShapeRecord> curved_edge = boxed<CurvedEdgeShapeRecord>();
-                    curved_edge->accept_visitor(*this, reader, allow_big_array, fill_bits_count, line_bits_count);
+                    CurvedEdgeShapeRecord curved_edge;
+                    curved_edge.accept_visitor(*this, reader, allow_big_array, fill_bits_count, line_bits_count);
                     return curved_edge;
                 }
             }
@@ -56,15 +50,15 @@ namespace swf_reader::shapes::records
 
                 if (static_cast<u8>(flags.flags))
                 {
-                    Box<StyleChangeShapeRecord_T> style_change = boxed<StyleChangeShapeRecord_T>();
-                    style_change->flags = flags;
-                    style_change->accept_visitor(*this, reader, allow_big_array, fill_bits_count, line_bits_count);
+                    StyleChangeShapeRecord_T style_change;
+                    style_change.flags = flags;
+                    style_change.accept_visitor(*this, reader, allow_big_array, fill_bits_count, line_bits_count);
                     return style_change;
                 }
                 else
                 {
-                    Box<EndShapeRecord> end_shape = boxed<EndShapeRecord>();
-                    end_shape->accept_visitor(*this, reader, allow_big_array, fill_bits_count, line_bits_count);
+                    EndShapeRecord end_shape;
+                    end_shape.accept_visitor(*this, reader, allow_big_array, fill_bits_count, line_bits_count);
                     return end_shape;
                 }
             }
