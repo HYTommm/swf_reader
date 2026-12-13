@@ -56,6 +56,24 @@
 
 namespace swf_reader::tags
 {
+    namespace
+    {
+        // The concrete reader is the only implementation in this library; the
+        // fallback keeps custom ISwfStreamReader implementations working.
+        template <typename Fn>
+        void read_shape_records(ISwfStreamReader& reader, Fn&& fn)
+        {
+            if (auto* concrete = dynamic_cast<SwfStreamReader*>(&reader))
+            {
+                fn(*concrete);
+            }
+            else
+            {
+                fn(reader);
+            }
+        }
+    }
+
     Box<SwfTagBase> SwfTagDeserializer::read_tag(const SwfTagData& tag_data)
     {
         // Parse directly from the tag body: no string copy and no istringstream.
@@ -284,7 +302,7 @@ namespace swf_reader::tags
         shapes::FillStyleStreamExt::read_to_fillstyles_rgb(reader, tag.fill_styles, false);
         shapes::LineStyleStreamExt::read_to_linestyles_rgb(reader, tag.line_styles, false);
         tag.shape_records.reserve(tag.tag_length / 2 + 1);
-        shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(reader, tag.shape_records);
+        read_shape_records(reader, [&](auto& r) { shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(r, tag.shape_records); });
         return tag;
     }
 
@@ -295,7 +313,7 @@ namespace swf_reader::tags
         shapes::FillStyleStreamExt::read_to_fillstyles_rgb(reader, tag.fill_styles, true);
         shapes::LineStyleStreamExt::read_to_linestyles_rgb(reader, tag.line_styles, true);
         tag.shape_records.reserve(tag.tag_length / 2 + 1);
-        shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(reader, tag.shape_records);
+        read_shape_records(reader, [&](auto& r) { shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(r, tag.shape_records); });
         return tag;
     }
 
@@ -306,7 +324,7 @@ namespace swf_reader::tags
         shapes::FillStyleStreamExt::read_to_fillstyles_rgba(reader, tag.fill_styles);
         shapes::LineStyleStreamExt::read_to_linestyles_rgba(reader, tag.line_styles);
         tag.shape_records.reserve(tag.tag_length / 2 + 1);
-        shapes::ShapeRecordStreamExt::read_to_shape_records_rgba(reader, tag.shape_records);
+        read_shape_records(reader, [&](auto& r) { shapes::ShapeRecordStreamExt::read_to_shape_records_rgba(r, tag.shape_records); });
         return tag;
     }
 
@@ -319,7 +337,7 @@ namespace swf_reader::tags
         shapes::FillStyleStreamExt::read_to_fillstyles_rgba(reader, tag.fill_styles);
         shapes::LineStyleStreamExt::read_to_linestyles_ex(reader, tag.line_styles);
         tag.shape_records.reserve(tag.tag_length / 2 + 1);
-        shapes::ShapeRecordStreamExt::read_to_shape_records_ex(reader, tag.shape_records);
+        read_shape_records(reader, [&](auto& r) { shapes::ShapeRecordStreamExt::read_to_shape_records_ex(r, tag.shape_records); });
 
         return tag;
     }
@@ -401,8 +419,8 @@ namespace swf_reader::tags
         shape_morphing::MorphLineStyleStreamExt::read_to_linestyles(reader, tag.line_styles);
         tag.start_edge.reserve(tag.tag_length / 4 + 1);
         tag.end_edge.reserve(tag.tag_length / 4 + 1);
-        shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(reader, tag.start_edge);
-        shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(reader, tag.end_edge);
+        read_shape_records(reader, [&](auto& r) { shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(r, tag.start_edge); });
+        read_shape_records(reader, [&](auto& r) { shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(r, tag.end_edge); });
         return tag;
     }
 
@@ -421,8 +439,8 @@ namespace swf_reader::tags
         shape_morphing::MorphLineStyleStreamExt::read_to_linestyles_ex(reader, tag.line_styles);
         tag.start_edge.reserve(tag.tag_length / 4 + 1);
         tag.end_edge.reserve(tag.tag_length / 4 + 1);
-        shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(reader, tag.start_edge);
-        shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(reader, tag.end_edge);
+        read_shape_records(reader, [&](auto& r) { shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(r, tag.start_edge); });
+        read_shape_records(reader, [&](auto& r) { shapes::ShapeRecordStreamExt::read_to_shape_records_rgb(r, tag.end_edge); });
         return tag;
     }
 

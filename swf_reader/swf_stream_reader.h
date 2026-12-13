@@ -12,7 +12,7 @@
 
 namespace swf_reader
 {
-    class SwfStreamReader : public ISwfStreamReader
+    class SwfStreamReader final : public ISwfStreamReader
     {
     public:
         explicit SwfStreamReader(std::istream& stream);
