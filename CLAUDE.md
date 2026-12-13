@@ -113,13 +113,18 @@ SWF 文件 (二进制 istream)
 
 只读的字段枚举层，不修改现有结构体（R6 优先）。
 
-- `Describe/field_value.h`：trivially copyable 的 `FieldValue`（variant）+ `IFieldVisitor`（`begin_struct` / `begin_list` / `field`）。
-- `Describe/describe_tags.cpp`：`describe(name, SwfTagBase&)` 按 `get_type()` 分发；PO/PO2/PO3/RO/RO2 的描述器在这里，字段名/类型名是手写字面量。
+- `Describe/field_value.h`：trivially copyable 的 `FieldValue`（variant，含 `std::span<const u8>` 二进制视图）+ `IFieldVisitor`（`begin_struct` / `begin_list` / `field`）。
+- `Describe/describe_tags.cpp`：`describe(name, SwfTagBase&)` 按 `get_type()` 分发；接入显示列表、Shape/MorphShape、Sprite、Bitmap 等描述器。
+- `Describe/describe_shapes.cpp`：DefineShape/2/3/4、FillStyle、LineStyle、Gradient、ShapeRecord。
+- `Describe/describe_morph_shapes.cpp`：DefineMorphShape/2、MorphFillStyle/LineStyle/Gradient，以及 start/end edge。
+- `Describe/describe_sprite.cpp`：DefineSprite 及嵌套 Tag（复用通用分发器，未支持类型输出 `UnsupportedTag` 占位）。
 - `Describe/describe_filters.cpp`：按 `FilterType` 分发 8 种滤镜。
+- `Describe/describe_bitmaps.cpp`：7 个 Bitmap Tag；二进制字段输出为 `u8[]` 的 span 摘要，不展开字节。
 - `Describe/describe_values.cpp`：Matrix/Rect/RGB/RGBA/ColorTransform。
 - `Describe/text_dump.cpp`：调试与快照测试用的文本消费者。
+- 多态基类的 `bool describe(...)` 返回“是否识别具体类型”；具体类型重载返回 `void`。列表/消费方用 `false` 决定输出 `<null>` 或 `UnsupportedTag`。
 - 库只提供 `FieldValue`，不负责格式化；消费者在 `IFieldVisitor` 回调里转成 Godot `String`、文本或测试快照。
-- 已支持的 Tag/滤镜返回 `true`；不支持返回 `false`。`string_view` 指向解析数据，描述输出不能比 `SwfFile` 活得久（`TextDumpVisitor` 会复制成 `std::string`）。
+- `string_view` 指向解析数据，描述输出不能比 `SwfFile` 活得久（`TextDumpVisitor` 会复制成 `std::string`）。
 
 ### 与 C# 原版的设计差异
 

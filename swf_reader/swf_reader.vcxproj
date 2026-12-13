@@ -262,7 +262,11 @@
     </Link>
   </ItemDefinitionGroup>
   <ItemGroup>
+    <ClCompile Include="Describe\describe_bitmaps.cpp" />
     <ClCompile Include="Describe\describe_filters.cpp" />
+    <ClCompile Include="Describe\describe_morph_shapes.cpp" />
+    <ClCompile Include="Describe\describe_shapes.cpp" />
+    <ClCompile Include="Describe\describe_sprite.cpp" />
     <ClCompile Include="Describe\describe_tags.cpp" />
     <ClCompile Include="Describe\describe_values.cpp" />
     <ClCompile Include="Describe\text_dump.cpp" />

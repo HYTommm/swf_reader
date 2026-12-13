@@ -9,7 +9,11 @@
 
 #include "describe_tags.h"
 
+#include "describe_bitmaps.h"
 #include "describe_filters.h"
+#include "describe_morph_shapes.h"
+#include "describe_shapes.h"
+#include "describe_sprite.h"
 #include "describe_values.h"
 
 #include "Actions/action_base.h"
@@ -18,12 +22,28 @@
 #include "ClipActions/clip_actions_list.h"
 #include "ClipActions/clip_event_flags.h"
 #include "Data/blend_mode.h"
+#include "Data/swf_rect.h"
 #include "Filters/base_filter.h"
+#include "Shapes/Records/i_shape_record.h"
+#include "Tags/BitmapTags/define_bits_jpeg2_tag.h"
+#include "Tags/BitmapTags/define_bits_jpeg3_tag.h"
+#include "Tags/BitmapTags/define_bits_jpeg4_tag.h"
+#include "Tags/BitmapTags/define_bits_lossless2_tag.h"
+#include "Tags/BitmapTags/define_bits_lossless_tag.h"
+#include "Tags/BitmapTags/define_bits_tag.h"
+#include "Tags/BitmapTags/jpeg_tables_tag.h"
 #include "Tags/DisplayListTags/place_object2_tag.h"
 #include "Tags/DisplayListTags/place_object3_tag.h"
 #include "Tags/DisplayListTags/place_object_tag.h"
 #include "Tags/DisplayListTags/remove_object2_tag.h"
 #include "Tags/DisplayListTags/remove_object_tag.h"
+#include "Tags/ShapeMorphingTags/define_morph_shape2_tag.h"
+#include "Tags/ShapeMorphingTags/define_morph_shape_tag.h"
+#include "Tags/ShapeTags/define_shape2_tag.h"
+#include "Tags/ShapeTags/define_shape3_tag.h"
+#include "Tags/ShapeTags/define_shape4_tag.h"
+#include "Tags/ShapeTags/define_shape_tag.h"
+#include "Tags/define_sprite_tag.h"
 #include "Tags/swf_tag_base.h"
 #include "Tags/swf_tag_types.h"
 
@@ -145,6 +165,48 @@ namespace swf_reader::describe
                 return true;
             case SwfTagType::RemoveObject2:
                 describe(name, static_cast<const tags::display_list_tags::RemoveObject2Tag&>(tag), v);
+                return true;
+            case SwfTagType::DefineShape:
+                describe(name, static_cast<const tags::shape_tags::DefineShapeTag&>(tag), v);
+                return true;
+            case SwfTagType::DefineShape2:
+                describe(name, static_cast<const tags::shape_tags::DefineShape2Tag&>(tag), v);
+                return true;
+            case SwfTagType::DefineShape3:
+                describe(name, static_cast<const tags::shape_tags::DefineShape3Tag&>(tag), v);
+                return true;
+            case SwfTagType::DefineShape4:
+                describe(name, static_cast<const tags::shape_tags::DefineShape4Tag&>(tag), v);
+                return true;
+            case SwfTagType::DefineMorphShape:
+                describe(name, static_cast<const tags::shape_morphing_tags::DefineMorphShapeTag&>(tag), v);
+                return true;
+            case SwfTagType::DefineMorphShape2:
+                describe(name, static_cast<const tags::shape_morphing_tags::DefineMorphShape2Tag&>(tag), v);
+                return true;
+            case SwfTagType::DefineSprite:
+                describe(name, static_cast<const tags::DefineSpriteTag&>(tag), v);
+                return true;
+            case SwfTagType::DefineBits:
+                describe(name, static_cast<const tags::bitmap_tags::DefineBitsTag&>(tag), v);
+                return true;
+            case SwfTagType::JPEGTables:
+                describe(name, static_cast<const tags::bitmap_tags::JpegTablesTag&>(tag), v);
+                return true;
+            case SwfTagType::DefineBitsJPEG2:
+                describe(name, static_cast<const tags::bitmap_tags::DefineBitsJpeg2Tag&>(tag), v);
+                return true;
+            case SwfTagType::DefineBitsJPEG3:
+                describe(name, static_cast<const tags::bitmap_tags::DefineBitsJpeg3Tag&>(tag), v);
+                return true;
+            case SwfTagType::DefineBitsJPEG4:
+                describe(name, static_cast<const tags::bitmap_tags::DefineBitsJpeg4Tag&>(tag), v);
+                return true;
+            case SwfTagType::DefineBitsLossless:
+                describe(name, static_cast<const tags::bitmap_tags::DefineBitsLosslessTag&>(tag), v);
+                return true;
+            case SwfTagType::DefineBitsLossless2:
+                describe(name, static_cast<const tags::bitmap_tags::DefineBitsLossless2Tag&>(tag), v);
                 return true;
             default:
                 return false;

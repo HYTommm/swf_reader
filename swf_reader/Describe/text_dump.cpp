@@ -60,6 +60,10 @@ namespace swf_reader::describe
                 return std::string(buffer);
             },
             [](std::string_view s) { return std::string(s); },
+            [](std::span<const std::uint8_t> bytes)
+            {
+                return "<" + std::to_string(bytes.size()) + " bytes>";
+            },
             [](const EnumValue& e)
             {
                 return e.name.empty() ? std::to_string(e.raw) : std::string(e.name);

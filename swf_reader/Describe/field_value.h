@@ -48,6 +48,7 @@ namespace swf_reader::describe
         std::uint64_t,
         double,
         std::string_view,
+        std::span<const std::uint8_t>,
         EnumValue,
         FlagsValue>;
 
@@ -79,6 +80,7 @@ namespace swf_reader::describe
     inline FieldValue value(const f64 v) { return v; }
     inline FieldValue value(const std::string& v) { return std::string_view(v); }
     inline FieldValue value(const std::string_view v) { return v; }
+    inline FieldValue value(const std::span<const std::uint8_t> v) { return v; }
     inline FieldValue value(const EnumValue v) { return v; }
     inline FieldValue value(const FlagsValue v) { return v; }
 
