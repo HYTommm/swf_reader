@@ -26,6 +26,12 @@ namespace swf_reader
         SwfStreamReader info_reader(stream);
         file->file_info = SwfStreamReaderExt::read_swf_file_info(info_reader);
 
+        // The header carries the decompressed length; reserve once so the
+        // decompression path does not repeatedly grow the buffer.
+        constexpr u32 MAX_PREALLOC = 256u * 1024u * 1024u;
+        const u32 expected = file->file_info.file_length;
+        file->data_.reserve(expected < MAX_PREALLOC ? expected : MAX_PREALLOC);
+
         switch (file->file_info.format)
         {
             case SwfFormat::FWS:

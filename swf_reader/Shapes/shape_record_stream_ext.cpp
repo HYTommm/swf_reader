@@ -17,6 +17,9 @@ namespace swf_reader::shapes
         u32 fillstyle_bits = reader.read_ub(4);
         u32 linestyle_bits = reader.read_ub(4);
         reader.align_to_byte();
+        // Upper-bound estimate: at most one record per 4 body bytes.
+        const usize estimate = reader.bytes_left() / 4 + 16;
+        shape_records.reserve(shape_records.size() + (estimate < 8192 ? estimate : 8192));
         bool is_end = false;
         do
         {
@@ -32,6 +35,8 @@ namespace swf_reader::shapes
         u32 fillstyle_bits = reader.read_ub(4);
         u32 linestyle_bits = reader.read_ub(4);
         reader.align_to_byte();
+        const usize estimate = reader.bytes_left() / 4 + 16;
+        shape_records.reserve(shape_records.size() + (estimate < 8192 ? estimate : 8192));
         bool is_end = false;
         do
         {
@@ -47,6 +52,8 @@ namespace swf_reader::shapes
         u32 fillstyle_bits = reader.read_ub(4);
         u32 linestyle_bits = reader.read_ub(4);
         reader.align_to_byte();
+        const usize estimate = reader.bytes_left() / 4 + 16;
+        shape_records.reserve(shape_records.size() + (estimate < 8192 ? estimate : 8192));
         bool is_end = false;
         do
         {

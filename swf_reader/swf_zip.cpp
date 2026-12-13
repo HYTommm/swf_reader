@@ -147,7 +147,7 @@ namespace swf_reader
             return false;
         }
 
-        constexpr usize BUFFER_SIZE = 4096;
+        constexpr usize BUFFER_SIZE = 65536;
         Vec<u8> in_buffer(BUFFER_SIZE);
         Vec<u8> out_buffer(BUFFER_SIZE);
 
@@ -358,7 +358,7 @@ namespace swf_reader
             throw std::runtime_error("Failed to initialize LZMA decoder");
         }
 
-        constexpr usize BUFFER_SIZE = 4096;
+        constexpr usize BUFFER_SIZE = 65536;
         Vec<u8> in_buffer(BUFFER_SIZE);
         Vec<u8> out_buffer(BUFFER_SIZE);
 
