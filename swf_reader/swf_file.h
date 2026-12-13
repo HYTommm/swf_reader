@@ -9,7 +9,6 @@
 #pragma once
 
 #include <istream>
-#include <sstream>
 #include <memory>
 #include <vector>
 
@@ -44,9 +43,8 @@ namespace swf_reader
         static Box<SwfFile> read_from(std::istream& stream);
 
     private:
-        Box<std::stringstream> decompressed_stream_;
+        // File body after the 8-byte header (decompressed for CWS/ZWS).
+        Vec<u8> data_;
         static void read_tags(SwfFile& file, ISwfStreamReader& reader);
-        Box<ISwfStreamReader> get_swf_stream_reader(
-            const SwfFileInfo& info, std::istream& stream);
     };
 }

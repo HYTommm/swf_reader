@@ -9,7 +9,6 @@
 #include "swf_file.h"
 
 #include <memory>
-#include <sstream>
 #include <stdexcept>
 
 #include "cpp_base_type.h"
@@ -24,19 +23,31 @@ namespace swf_reader
     Box<SwfFile> SwfFile::read_from(std::istream& stream)
     {
         Box<SwfFile> file = boxed<SwfFile>();
-        SwfStreamReader reader(stream);
-        file->file_info = SwfStreamReaderExt::read_swf_file_info(reader);
-        const Box<ISwfStreamReader> final_reader = file->get_swf_stream_reader(file->file_info, stream);
-        if (final_reader != nullptr)
+        SwfStreamReader info_reader(stream);
+        file->file_info = SwfStreamReaderExt::read_swf_file_info(info_reader);
+
+        switch (file->file_info.format)
         {
-            file->header = SwfStreamReaderExt::read_swf_header(*final_reader);
-            read_tags(*file, *final_reader);
+            case SwfFormat::FWS:
+                // Keep the body in memory so tags parse through the fast path.
+                file->data_ = info_reader.read_bytes(info_reader.bytes_left());
+                break;
+            case SwfFormat::CWS:
+            case SwfFormat::ZWS:
+                if (!SwfZip::decompress(stream, file->data_, file->file_info.format) || file->data_.empty())
+                {
+                    std::cerr << "Error reading SWF file: failed to decompress\n";
+                    return nullptr;
+                }
+                break;
+            default:
+                std::cerr << "Error reading SWF file: Unsupported compression format\n";
+                return nullptr;
         }
-        else
-        {
-            std::cerr << "Error reading SWF file: Unsupported compression format";
-            file = nullptr;
-        }
+
+        SwfStreamReader reader(file->data_.data(), file->data_.size());
+        file->header = SwfStreamReaderExt::read_swf_header(reader);
+        read_tags(*file, reader);
         return file;
     }
 
@@ -58,23 +69,5 @@ namespace swf_reader
                 continue;
             }
         }
-    }
-
-    Box<ISwfStreamReader> SwfFile::get_swf_stream_reader(
-        const SwfFileInfo& info,
-        std::istream& stream)
-    {
-        if (info.format == SwfFormat::FWS)
-        {
-            return boxed<SwfStreamReader>(stream);
-        }
-        //decompressed_stream_ = std::make_unique<std::stringstream>();
-
-        // 对于压缩格式，先解压
-        decompressed_stream_ = boxed<std::stringstream>();
-        SwfZip::decompress(stream, *decompressed_stream_, info.format);
-        decompressed_stream_->seekg(0);
-
-        return boxed<SwfStreamReader>(*decompressed_stream_);
     }
 }

@@ -22,6 +22,20 @@ namespace swf_reader
 {
     bool SwfZip::decompress(std::istream& source, std::ostream& target, const SwfFormat format)
     {
+        Vec<u8> data;
+        if (!decompress(source, data, format))
+        {
+            return false;
+        }
+        if (!data.empty())
+        {
+            target.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+        }
+        return true;
+    }
+
+    bool SwfZip::decompress(std::istream& source, Vec<u8>& target, const SwfFormat format)
+    {
         switch (format)
         {
             case SwfFormat::FWS:
@@ -55,15 +69,12 @@ namespace swf_reader
     Vec<u8> SwfZip::decompress(const Vec<u8>& compressed, const SwfFormat format)
     {
         std::istringstream source(std::string(compressed.begin(), compressed.end()));
-        std::ostringstream target;
-
-        if (!decompress(source, target, format))
+        Vec<u8> result;
+        if (!decompress(source, result, format))
         {
             return {};
         }
-
-        std::string result_str = target.str();
-        return { result_str.begin(), result_str.end() };
+        return result;
     }
 
     //void SwfZip::decompress_zlib(std::istream& source, std::ostream& target)
@@ -118,7 +129,7 @@ namespace swf_reader
     //    std::cout << "Decompression completed. Output size: " << total_decompressed_size << " bytes" << std::endl;
     //}
 
-    bool SwfZip::decompress_zlib(std::istream& source, std::ostream& target)
+    bool SwfZip::decompress_zlib(std::istream& source, Vec<u8>& target)
     {
         z_stream stream = {};
 
@@ -173,8 +184,8 @@ namespace swf_reader
                 usize decompressed_size = BUFFER_SIZE - stream.avail_out;
                 if (decompressed_size > 0)
                 {
-                    target.write(reinterpret_cast<const char*>(out_buffer.data()),
-                        static_cast<std::streamsize>(decompressed_size));
+                    target.insert(target.end(), out_buffer.begin(),
+                        out_buffer.begin() + decompressed_size);
                 }
                 break;
             }
@@ -184,8 +195,8 @@ namespace swf_reader
                 usize decompressed_size = BUFFER_SIZE - stream.avail_out;
                 if (decompressed_size > 0)
                 {
-                    target.write(reinterpret_cast<const char*>(out_buffer.data()),
-                        static_cast<std::streamsize>(decompressed_size));
+                    target.insert(target.end(), out_buffer.begin(),
+                        out_buffer.begin() + decompressed_size);
                     total_decompressed_size += decompressed_size;
                 }
 
@@ -210,13 +221,13 @@ namespace swf_reader
         return true;
     }
 
-    bool SwfZip::decompress_lzma(std::istream& source, std::ostream& target)
+    bool SwfZip::decompress_lzma(std::istream& source, Vec<u8>& target)
     {
         u32 uncompressed_size = 0;
         source.read(reinterpret_cast<char*>(&uncompressed_size), 4);
 
         // 检查流状态
-        if (!source.good() || !target.good())
+        if (!source.good())
         {
             return false;
         }
@@ -304,12 +315,7 @@ namespace swf_reader
             if (strm.avail_out == 0 || ret == LZMA_STREAM_END)
             {
                 const size_t write_size = BUFFER_SIZE - strm.avail_out;
-                target.write(reinterpret_cast<const char*>(out_buf), write_size);
-
-                if (!target.good())
-                {
-                    break;
-                }
+                target.insert(target.end(), out_buf, out_buf + write_size);
 
                 strm.next_out = out_buf;
                 strm.avail_out = BUFFER_SIZE;
@@ -328,12 +334,6 @@ namespace swf_reader
 
         // 6. 清理资源
         lzma_end(&strm);
-
-        // 确保输出流刷新
-        if (success)
-        {
-            target.flush();
-        }
 
         return success;
     }
