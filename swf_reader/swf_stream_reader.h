@@ -16,7 +16,9 @@ namespace swf_reader
     {
     public:
         explicit SwfStreamReader(std::istream& stream);
-        //explicit SwfStreamReader(u8* data, usize size);
+        // Reads from a borrowed memory buffer; the buffer must outlive the reader.
+        // Avoids the std::istream virtual layer for per-tag parsing.
+        SwfStreamReader(const u8* data, usize size);
 
         ~SwfStreamReader() override = default;
         SwfStreamReader(const SwfStreamReader&) = delete;
@@ -64,9 +66,17 @@ namespace swf_reader
             u8 bit_index{ 0 };
         };
 
-        std::istream* stream_;
+        [[nodiscard]] u8 read_raw_byte();
+        void read_raw(void* dst, usize count);
+
+        std::istream* stream_ = nullptr;
+        const u8* data_ = nullptr;
+        usize size_ = 0;
+        usize pos_ = 0;
+        bool memory_mode_ = false;
+
         BitContext bit_context_;
-        std::streampos end_pos;
+        std::streampos end_pos{};
 
         //Vec<u8> my_buffer = Vec<u8>(buffer_size);
     };

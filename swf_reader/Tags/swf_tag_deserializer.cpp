@@ -9,7 +9,6 @@
 #include "swf_tag_deserializer.h"
 
 #include <optional>
-#include <sstream>
 
 #include "swf_stream_reader.h"
 #include "swf_tag_base.h"
@@ -59,11 +58,9 @@ namespace swf_reader::tags
 {
     Box<SwfTagBase> SwfTagDeserializer::read_tag(const SwfTagData& tag_data)
     {
-        const std::string data = std::string(reinterpret_cast<const char*>(tag_data.data.data()), tag_data.data.size());
-        const Box<std::istringstream> stream = boxed<std::istringstream>(data);
-        const Box<SwfStreamReader> reader = boxed<SwfStreamReader>(*stream);
-        //const SwfTagType type = tag_data.type;
-        return read_tag(tag_data, *reader);
+        // Parse directly from the tag body: no string copy and no istringstream.
+        SwfStreamReader reader(tag_data.data.data(), tag_data.data.size());
+        return read_tag(tag_data, reader);
     }
 
     Box<SwfTagBase> SwfTagDeserializer::read_tag(const SwfTagData& tag_data, ISwfStreamReader& reader)

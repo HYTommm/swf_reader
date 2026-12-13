@@ -10,7 +10,6 @@
 
 #include <cstring>
 #include <stdexcept>
-#include <sstream>
 #include <vector>
 #include <limits>
 
@@ -34,18 +33,78 @@ namespace swf_reader
         stream_->seekg(current_pos, std::ios::beg);
     }
 
+    SwfStreamReader::SwfStreamReader(const u8* data, const usize size)
+        : data_(data), size_(size), memory_mode_(true)
+    {
+    }
+
+    u8 SwfStreamReader::read_raw_byte()
+    {
+        if (memory_mode_)
+        {
+            if (pos_ >= size_)
+            {
+                return 0;
+            }
+            return data_[pos_++];
+        }
+
+        u8 value = 0;
+        stream_->read(reinterpret_cast<char*>(&value), 1);
+        return value;
+    }
+
+    void SwfStreamReader::read_raw(void* dst, const usize count)
+    {
+        if (count == 0)
+        {
+            return;
+        }
+
+        if (memory_mode_)
+        {
+            const usize available = pos_ < size_ ? size_ - pos_ : 0;
+            const usize copied = count < available ? count : available;
+            if (copied != 0)
+            {
+                std::memcpy(dst, data_ + pos_, copied);
+            }
+            if (copied < count)
+            {
+                std::memset(static_cast<u8*>(dst) + copied, 0, count - copied);
+            }
+            pos_ += copied;
+            return;
+        }
+
+        std::memset(dst, 0, count);
+        stream_->read(static_cast<char*>(dst), static_cast<std::streamsize>(count));
+    }
+
     bool SwfStreamReader::is_eof() const
     {
+        if (memory_mode_)
+        {
+            return pos_ >= size_;
+        }
         return stream_->peek() == EOF;
     }
 
     usize SwfStreamReader::position() const
     {
+        if (memory_mode_)
+        {
+            return pos_;
+        }
         return static_cast<usize>(stream_->tellg());
     }
 
     usize SwfStreamReader::bytes_left() const
     {
+        if (memory_mode_)
+        {
+            return size_ - pos_;
+        }
         return static_cast<size_t>(end_pos - stream_->tellg());
     }
 
@@ -70,51 +129,49 @@ namespace swf_reader
     u16 SwfStreamReader::read_ui16()
     {
         u16 value;
-        stream_->read(reinterpret_cast<char*>(&value), sizeof(value));
+        read_raw(&value, sizeof(value));
         return value;
     }
 
     i16 SwfStreamReader::read_si16()
     {
         i16 value;
-        stream_->read(reinterpret_cast<char*>(&value), sizeof(value));
+        read_raw(&value, sizeof(value));
         return value;
     }
 
     u32 SwfStreamReader::read_ui32()
     {
         u32 value;
-        stream_->read(reinterpret_cast<char*>(&value), sizeof(value));
+        read_raw(&value, sizeof(value));
         return value;
     }
 
     i32 SwfStreamReader::read_si32()
     {
         i32 value;
-        stream_->read(reinterpret_cast<char*>(&value), sizeof(value));
+        read_raw(&value, sizeof(value));
         return value;
     }
 
     u64 SwfStreamReader::read_ui64()
     {
         u64 value;
-        stream_->read(reinterpret_cast<char*>(&value), sizeof(value));
+        read_raw(&value, sizeof(value));
         return value;
     }
 
     u8 SwfStreamReader::read_byte()
     {
         align_to_byte();
-        u8 value;
-        stream_->read(reinterpret_cast<char*>(&value), sizeof(value));
-        return value;
+        return read_raw_byte();
     }
 
     Vec<u8> SwfStreamReader::read_bytes(const usize count)
     {
         align_to_byte();
         Vec<u8> buffer(count);
-        stream_->read(reinterpret_cast<char*>(buffer.data()), static_cast<std::streamsize>(count));
+        read_raw(buffer.data(), count);
         return buffer;
     }
 
@@ -147,21 +204,23 @@ namespace swf_reader
     std::string SwfStreamReader::read_string()
     {
         align_to_byte();
-        std::ostringstream oss;
-        u8 bt;
-
-        while ((bt = read_byte()) > 0)
+        std::string result;
+        while (true)
         {
-            oss << static_cast<char>(bt);
+            const u8 bt = read_raw_byte();
+            if (bt == 0)
+            {
+                break;
+            }
+            result.push_back(static_cast<char>(bt));
         }
-
-        return oss.str();
+        return result;
     }
 
     f32 SwfStreamReader::read_float()
     {
         f32 value;
-        stream_->read(reinterpret_cast<char*>(&value), sizeof(value));
+        read_raw(&value, sizeof(value));
         return value;
     }
 
