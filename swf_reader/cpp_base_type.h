@@ -16,6 +16,13 @@ constexpr Box<T> boxed(Args&&... args)
 
 template<typename T>
 using Rc = std::shared_ptr<T>;
+// std::make_shared
+template<typename T, typename... Args>
+constexpr Rc<T> rc(Args&&... args)
+{
+    return std::make_shared<T>(std::forward<Args>(args)...);
+}
+
 template<typename T>
 using Weak = std::weak_ptr<T>;
 
