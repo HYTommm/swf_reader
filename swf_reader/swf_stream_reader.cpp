@@ -252,51 +252,56 @@ namespace swf_reader
         return static_cast<f32>(m) * static_cast <f32>(k) / bias;
     }
 
-    bool SwfStreamReader::read_bit()
+    u32 SwfStreamReader::read_bits(u32 count)
     {
-        const u8 bit_index = bit_context_.bit_index & 0x07u;
-        if (bit_index == 0)
+        u32 result = 0;
+        while (count > 0)
         {
-            bit_context_.cached_byte = read_byte();
+            if (bits_left_ == 0)
+            {
+                cached_byte_ = read_raw_byte();
+                bits_left_ = 8;
+            }
+
+            const u32 take = count < bits_left_ ? count : bits_left_;
+            const u32 shift = bits_left_ - take;
+            result = (result << take) | ((cached_byte_ >> shift) & ((1u << take) - 1u));
+            bits_left_ -= static_cast<u8>(take);
+            count -= take;
         }
-        bit_context_.bit_index++;
-        return ((bit_context_.cached_byte << bit_index) & 0x80) != 0;
+        return result;
     }
 
-    i32 SwfStreamReader::read_sb(u32 count)
+    bool SwfStreamReader::read_bit()
     {
-        if (count == 0) return 0;
+        return read_bits(1) != 0;
+    }
 
-        const bool sign = read_bit();
-        u32 res = sign ? std::numeric_limits<u32>::max() : 0;
-        count--;
-
-        for (u32 i = 0; i < count; ++i)
+    i32 SwfStreamReader::read_sb(const u32 count)
+    {
+        if (count == 0)
         {
-            const bool bit = read_bit();
-            res = (res << 1) | (bit ? 1u : 0u);
+            return 0;
         }
 
-        return static_cast<i32>(res);
+        const u32 raw = read_bits(count);
+        if (count >= 32)
+        {
+            return static_cast<i32>(raw);
+        }
+
+        const u32 sign_bit = 1u << (count - 1);
+        return static_cast<i32>(raw ^ sign_bit) - static_cast<i32>(sign_bit);
     }
 
     u32 SwfStreamReader::read_ub(const u32 count)
     {
-        if (count == 0) return 0;
-
-        u32 res = 0;
-        for (u32 i = 0; i < count; ++i)
-        {
-            const bool bit = read_bit();
-            res = (res << 1) | (bit ? 1u : 0u);
-        }
-
-        return res;
+        return read_bits(count);
     }
 
     void SwfStreamReader::align_to_byte()
     {
-        bit_context_.bit_index = 0;
-        bit_context_.cached_byte = 0;
+        bits_left_ = 0;
+        cached_byte_ = 0;
     }
 }

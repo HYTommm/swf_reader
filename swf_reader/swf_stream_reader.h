@@ -60,14 +60,9 @@ namespace swf_reader
         void align_to_byte() override;
 
     private:
-        struct BitContext
-        {
-            u8 cached_byte{ 0 };
-            u8 bit_index{ 0 };
-        };
-
         [[nodiscard]] u8 read_raw_byte();
         void read_raw(void* dst, usize count);
+        [[nodiscard]] u32 read_bits(u32 count);
 
         std::istream* stream_ = nullptr;
         const u8* data_ = nullptr;
@@ -75,7 +70,8 @@ namespace swf_reader
         usize pos_ = 0;
         bool memory_mode_ = false;
 
-        BitContext bit_context_;
+        u8 cached_byte_ = 0;
+        u8 bits_left_ = 0;
         std::streampos end_pos{};
 
         //Vec<u8> my_buffer = Vec<u8>(buffer_size);
