@@ -551,6 +551,15 @@ int main(int argc, char* argv[])
         return 1;
     }
 
+    bool quiet = false;
+    for (int i = 2; i < argc; ++i)
+    {
+        if (std::string(argv[i]) == "--quiet")
+        {
+            quiet = true;
+        }
+    }
+
     std::ifstream file(argv[1], std::ios::binary);
     constexpr usize buffer_size = static_cast<usize>(16) * 1024;
     char my_buffer[buffer_size];
@@ -587,15 +596,18 @@ int main(int argc, char* argv[])
         return 0;
     }
 
-    for (const Box<swf_reader::tags::SwfTagBase>& tag : swf_file->tags)
+    if (!quiet)
     {
-        using namespace swf_reader::tags;
-        if (tag->get_type() == SwfTagType::SymbolClass)
+        for (const Box<swf_reader::tags::SwfTagBase>& tag : swf_file->tags)
         {
-            auto* sym_tag = static_cast<control_tags::SymbolClassTag*>(tag.get());
-            for (const swf_reader::data::SwfSymbolReference& ref : sym_tag->references)
+            using namespace swf_reader::tags;
+            if (tag->get_type() == SwfTagType::SymbolClass)
             {
-                printf("Symbol ID: %-4d  Symbol Name: %s\n", ref.symbol_id, ref.symbol_name.c_str());
+                auto* sym_tag = static_cast<control_tags::SymbolClassTag*>(tag.get());
+                for (const swf_reader::data::SwfSymbolReference& ref : sym_tag->references)
+                {
+                    printf("Symbol ID: %-4d  Symbol Name: %s\n", ref.symbol_id, ref.symbol_name.c_str());
+                }
             }
         }
     }
