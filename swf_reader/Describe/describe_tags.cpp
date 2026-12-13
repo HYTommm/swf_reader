@@ -1,0 +1,294 @@
+/**
+ * @file    describe_tags.cpp
+ *
+ * Original C# implementation: Copyright (c) 2018 Sergey Savchuk
+ * C++ port: Copyright (c) 2025 HYTomZ
+ *
+ * Licensed under the MIT License.
+ */
+
+#include "describe_tags.h"
+
+#include "describe_filters.h"
+#include "describe_values.h"
+
+#include "Actions/action_base.h"
+#include "Actions/action_code.h"
+#include "ClipActions/clip_action_record.h"
+#include "ClipActions/clip_actions_list.h"
+#include "ClipActions/clip_event_flags.h"
+#include "Data/blend_mode.h"
+#include "Filters/base_filter.h"
+#include "Tags/DisplayListTags/place_object2_tag.h"
+#include "Tags/DisplayListTags/place_object3_tag.h"
+#include "Tags/DisplayListTags/place_object_tag.h"
+#include "Tags/DisplayListTags/remove_object2_tag.h"
+#include "Tags/DisplayListTags/remove_object_tag.h"
+#include "Tags/swf_tag_base.h"
+#include "Tags/swf_tag_types.h"
+
+namespace swf_reader::describe
+{
+    namespace
+    {
+        constexpr FlagName place_object2_flag_names[] = {
+            { 1ull << 7, "has_clip_actions" },
+            { 1ull << 6, "has_clip_depth" },
+            { 1ull << 5, "has_name" },
+            { 1ull << 4, "has_ratio" },
+            { 1ull << 3, "has_color_transform" },
+            { 1ull << 2, "has_matrix" },
+            { 1ull << 1, "has_character" },
+            { 1ull << 0, "move" },
+        };
+
+        constexpr FlagName place_object3_flag_names[] = {
+            { 1ull << 15, "has_clip_actions" },
+            { 1ull << 14, "has_clip_depth" },
+            { 1ull << 13, "has_name" },
+            { 1ull << 12, "has_ratio" },
+            { 1ull << 11, "has_color_transform" },
+            { 1ull << 10, "has_matrix" },
+            { 1ull << 9, "has_character" },
+            { 1ull << 8, "move" },
+            { 1ull << 7, "reserved" },
+            { 1ull << 6, "has_opaque_background" },
+            { 1ull << 5, "has_visible" },
+            { 1ull << 4, "has_image" },
+            { 1ull << 3, "has_class_name" },
+            { 1ull << 2, "has_cache_as_bitmap" },
+            { 1ull << 1, "has_blend_mode" },
+            { 1ull << 0, "has_filter_list" },
+        };
+
+        constexpr FlagName clip_event_flag_names[] = {
+            { 1ull << 0, "key_up" },
+            { 1ull << 1, "key_down" },
+            { 1ull << 2, "mouse_up" },
+            { 1ull << 3, "mouse_down" },
+            { 1ull << 4, "mouse_move" },
+            { 1ull << 5, "unload" },
+            { 1ull << 6, "enter_frame" },
+            { 1ull << 7, "load" },
+            { 1ull << 8, "drag_over" },
+            { 1ull << 9, "roll_out" },
+            { 1ull << 10, "roll_over" },
+            { 1ull << 11, "release_outside" },
+            { 1ull << 12, "release" },
+            { 1ull << 13, "press" },
+            { 1ull << 14, "initialize" },
+            { 1ull << 15, "data" },
+            { 1ull << 16, "construct" },
+            { 1ull << 17, "key_press" },
+            { 1ull << 18, "drag_out" },
+        };
+
+        constexpr std::string_view blend_mode_name(const data::BlendMode mode) noexcept
+        {
+            switch (mode)
+            {
+                case data::BlendMode::Normal: return "normal";
+                case data::BlendMode::Normal1: return "normal1";
+                case data::BlendMode::Layer: return "layer";
+                case data::BlendMode::Multiply: return "multiply";
+                case data::BlendMode::Screen: return "screen";
+                case data::BlendMode::Lighten: return "lighten";
+                case data::BlendMode::Darken: return "darken";
+                case data::BlendMode::Difference: return "difference";
+                case data::BlendMode::Add: return "add";
+                case data::BlendMode::Subtract: return "subtract";
+                case data::BlendMode::Invert: return "invert";
+                case data::BlendMode::Alpha: return "alpha";
+                case data::BlendMode::Erase: return "erase";
+                case data::BlendMode::Overlay: return "overlay";
+                case data::BlendMode::Hardlight: return "hardlight";
+            }
+            return {};
+        }
+
+        void describe_filter_list(const std::string_view name,
+                                  const Vec<Box<filters::BaseFilter>>& filters,
+                                  IFieldVisitor& v)
+        {
+            v.begin_list(name, "BaseFilter[]", filters.size());
+            for (const Box<filters::BaseFilter>& filter : filters)
+            {
+                if (filter)
+                {
+                    describe({}, *filter, v);
+                }
+                else
+                {
+                    v.field({}, "BaseFilter", null_value());
+                }
+            }
+            v.end_list();
+        }
+    }
+
+    bool describe(const std::string_view name, const tags::SwfTagBase& tag, IFieldVisitor& v)
+    {
+        using tags::SwfTagType;
+        switch (tag.get_type())
+        {
+            case SwfTagType::PlaceObject:
+                describe(name, static_cast<const tags::display_list_tags::PlaceObjectTag&>(tag), v);
+                return true;
+            case SwfTagType::PlaceObject2:
+                describe(name, static_cast<const tags::display_list_tags::PlaceObject2Tag&>(tag), v);
+                return true;
+            case SwfTagType::PlaceObject3:
+                describe(name, static_cast<const tags::display_list_tags::PlaceObject3Tag&>(tag), v);
+                return true;
+            case SwfTagType::RemoveObject:
+                describe(name, static_cast<const tags::display_list_tags::RemoveObjectTag&>(tag), v);
+                return true;
+            case SwfTagType::RemoveObject2:
+                describe(name, static_cast<const tags::display_list_tags::RemoveObject2Tag&>(tag), v);
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    void describe(const std::string_view name, const tags::display_list_tags::PlaceObjectTag& tag, IFieldVisitor& v)
+    {
+        v.begin_struct(name, "PlaceObjectTag");
+        v.field("character_id", "u16", value(tag.character_id));
+        v.field("depth", "u16", value(tag.depth));
+        describe("matrix", tag.matrix, v);
+        if (tag.color_transform)
+        {
+            describe("color_transform", *tag.color_transform, v);
+        }
+        else
+        {
+            v.field("color_transform", "ColorTransformRGB", null_value());
+        }
+        v.end_struct();
+    }
+
+    void describe(const std::string_view name, const tags::display_list_tags::PlaceObject2Tag& tag, IFieldVisitor& v)
+    {
+        v.begin_struct(name, "PlaceObject2Tag");
+        v.field("flags", "PlaceObject2Flags", flags_value(tag.flags.flags, place_object2_flag_names));
+        v.field("depth", "u16", value(tag.depth));
+        v.field("character_id", "u16", value(tag.character_id));
+        describe("matrix", tag.matrix, v);
+        if (tag.color_transform)
+        {
+            describe("color_transform", *tag.color_transform, v);
+        }
+        else
+        {
+            v.field("color_transform", "ColorTransformRgba", null_value());
+        }
+        v.field("ratio", "u16", value(tag.ratio));
+        v.field("name", "string", value(tag.name));
+        v.field("clip_depth", "u16", value(tag.clip_depth));
+        if (tag.clip_actions)
+        {
+            describe("clip_actions", *tag.clip_actions, v);
+        }
+        else
+        {
+            v.field("clip_actions", "ClipActionsList", null_value());
+        }
+        v.end_struct();
+    }
+
+    void describe(const std::string_view name, const tags::display_list_tags::PlaceObject3Tag& tag, IFieldVisitor& v)
+    {
+        v.begin_struct(name, "PlaceObject3Tag");
+        v.field("flags", "PlaceObject3Flags", flags_value(tag.flags.flags, place_object3_flag_names));
+        v.field("depth", "u16", value(tag.depth));
+        v.field("character_id", "u16", value(tag.character_id));
+        describe("matrix", tag.matrix, v);
+        v.field("class_name", "string", value(tag.class_name));
+        describe("color_transform", tag.color_tranform, v);
+        v.field("ratio", "u16", value(tag.ratio));
+        v.field("name", "string", value(tag.name));
+        v.field("clip_depth", "u16", value(tag.clip_depth));
+        describe_filter_list("filters", tag.filters, v);
+        v.field("blend_mode", "BlendMode", enum_value(static_cast<std::int64_t>(tag.blend_mode), blend_mode_name(tag.blend_mode)));
+        v.field("bitmap_cache", "u8", value(tag.bitmap_cache));
+        v.field("visible", "u8", value(tag.visible));
+        describe("background_color", tag.background_color, v);
+        describe("clip_actions", tag.clip_actions, v);
+        v.end_struct();
+    }
+
+    void describe(const std::string_view name, const tags::display_list_tags::RemoveObjectTag& tag, IFieldVisitor& v)
+    {
+        v.begin_struct(name, "RemoveObjectTag");
+        v.field("character_id", "u16", value(tag.character_id));
+        v.field("depth", "u16", value(tag.depth));
+        v.end_struct();
+    }
+
+    void describe(const std::string_view name, const tags::display_list_tags::RemoveObject2Tag& tag, IFieldVisitor& v)
+    {
+        v.begin_struct(name, "RemoveObject2Tag");
+        v.field("depth", "u16", value(tag.depth));
+        v.end_struct();
+    }
+
+    void describe(const std::string_view name, const clip_actions::ClipEventFlags& flags, IFieldVisitor& v)
+    {
+        v.begin_struct(name, "ClipEventFlags");
+        v.field("flags", "ClipEventFlag", flags_value(flags.flags, clip_event_flag_names));
+        v.field("reserved", "u8", value(flags.reserved));
+        v.field("reserved2", "u8", value(flags.reserved2));
+        v.end_struct();
+    }
+
+    void describe(const std::string_view name, const clip_actions::ClipActionsList& list, IFieldVisitor& v)
+    {
+        v.begin_struct(name, "ClipActionsList");
+        v.field("reserved", "u16", value(list.reserved));
+        describe("flags", list.flags, v);
+        v.begin_list("records", "ClipActionRecord[]", list.records.size());
+        for (const Box<clip_actions::ClipActionRecord>& record : list.records)
+        {
+            if (record)
+            {
+                describe({}, *record, v);
+            }
+            else
+            {
+                v.field({}, "ClipActionRecord", null_value());
+            }
+        }
+        v.end_list();
+        v.end_struct();
+    }
+
+    void describe(const std::string_view name, const clip_actions::ClipActionRecord& record, IFieldVisitor& v)
+    {
+        v.begin_struct(name, "ClipActionRecord");
+        describe("flags", record.flags, v);
+        v.field("offset", "u32", value(record.offset));
+        v.field("key_code", "u8", value(record.key_code));
+        v.begin_list("actions", "ActionBase[]", record.actions.size());
+        for (const Box<actions::ActionBase>& action : record.actions)
+        {
+            if (action)
+            {
+                describe({}, *action, v);
+            }
+            else
+            {
+                v.field({}, "ActionBase", null_value());
+            }
+        }
+        v.end_list();
+        v.end_struct();
+    }
+
+    void describe(const std::string_view name, const actions::ActionBase& action, IFieldVisitor& v)
+    {
+        v.begin_struct(name, "ActionBase");
+        v.field("action_code", "ActionCode", value(static_cast<u8>(action.action_code)));
+        v.end_struct();
+    }
+}
