@@ -273,24 +273,40 @@ namespace swf_reader
         return static_cast<f32>(m) * static_cast <f32>(k) / bias;
     }
 
-    u32 SwfStreamReader::read_bits(u32 count)
+    u32 SwfStreamReader::read_bits(const u32 count)
     {
-        u32 result = 0;
-        while (count > 0)
+        if (count == 0)
         {
-            if (bits_left_ == 0)
-            {
-                cached_byte_ = read_raw_byte();
-                bits_left_ = 8;
-            }
-
-            const u32 take = count < bits_left_ ? count : bits_left_;
-            const u32 shift = bits_left_ - take;
-            result = (result << take) | ((cached_byte_ >> shift) & ((1u << take) - 1u));
-            bits_left_ -= static_cast<u8>(take);
-            count -= take;
+            return 0;
         }
-        return result;
+
+        while (bit_count_ < count)
+        {
+            bit_buffer_ = (bit_buffer_ << 8) | read_raw_byte();
+            bit_count_ = static_cast<u8>(bit_count_ + 8);
+        }
+
+        bit_count_ = static_cast<u8>(bit_count_ - count);
+        const u64 mask = (1ull << count) - 1ull;
+        return static_cast<u32>((bit_buffer_ >> bit_count_) & mask);
+    }
+
+    void SwfStreamReader::unread_bytes(const u32 count)
+    {
+        if (count == 0)
+        {
+            return;
+        }
+
+        if (memory_mode_)
+        {
+            pos_ = pos_ >= count ? pos_ - count : 0;
+            return;
+        }
+
+        // A failed read leaves eof/fail set; clear it before seeking back.
+        stream_->clear();
+        stream_->seekg(-static_cast<std::streamoff>(count), std::ios::cur);
     }
 
     bool SwfStreamReader::read_bit()
@@ -322,7 +338,10 @@ namespace swf_reader
 
     void SwfStreamReader::align_to_byte()
     {
-        bits_left_ = 0;
-        cached_byte_ = 0;
+        // Whole prefetched bytes are returned to the stream; the partial
+        // current byte is simply dropped.
+        unread_bytes(bit_count_ / 8);
+        bit_buffer_ = 0;
+        bit_count_ = 0;
     }
 }

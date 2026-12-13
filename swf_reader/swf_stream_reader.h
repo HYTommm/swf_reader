@@ -64,6 +64,7 @@ namespace swf_reader
         [[nodiscard]] u8 read_raw_byte();
         void read_raw(void* dst, usize count);
         [[nodiscard]] u32 read_bits(u32 count);
+        void unread_bytes(u32 count);
 
         std::istream* stream_ = nullptr;
         const u8* data_ = nullptr;
@@ -71,8 +72,9 @@ namespace swf_reader
         usize pos_ = 0;
         bool memory_mode_ = false;
 
-        u8 cached_byte_ = 0;
-        u8 bits_left_ = 0;
+        // MSB-first bit stream: valid bits sit in the low bit_count_ bits.
+        u64 bit_buffer_ = 0;
+        u8 bit_count_ = 0;
         Vec<u8> scratch_; // backing store for read_span on stream-backed readers
         std::streampos end_pos{};
 
