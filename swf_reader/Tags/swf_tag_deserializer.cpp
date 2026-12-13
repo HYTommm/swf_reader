@@ -132,8 +132,12 @@ namespace swf_reader::tags
         if (tag.flags.get(PlaceObject2Flag::HasRatio)) tag.ratio = reader.read_ui16();
         if (tag.flags.get(PlaceObject2Flag::HasName)) tag.name = reader.read_string();
         if (tag.flags.get(PlaceObject2Flag::HasClipDepth)) tag.clip_depth = reader.read_ui16();
-        if (tag.flags.get(PlaceObject2Flag::HasClipActions)) clip_actions::ClipActionsStreamExt::read_clip_actions(
-            reader, file_->file_info.version, *tag.clip_actions);
+        if (tag.flags.get(PlaceObject2Flag::HasClipActions))
+        {
+            tag.clip_actions = boxed<clip_actions::ClipActionsList>();
+            clip_actions::ClipActionsStreamExt::read_clip_actions(
+                reader, file_->file_info.version, *tag.clip_actions);
+        }
         return tag;
     }
 
@@ -175,11 +179,16 @@ namespace swf_reader::tags
             reader, tag.filters);
         if (tag.flags.get(PlaceObject3Flag::HasBlendMode)) tag.blend_mode = static_cast<data::BlendMode>(reader.
             read_byte());
+        if (tag.flags.get(PlaceObject3Flag::HasCacheAsBitmap)) tag.bitmap_cache = reader.read_byte();
         if (tag.flags.get(PlaceObject3Flag::HasVisible)) tag.visible = reader.read_byte();
         if (tag.flags.get(PlaceObject3Flag::HasOpaqueBackground)) tag.background_color =
             data::ColorStreamExt::read_rgba(reader);
-        if (tag.flags.get(PlaceObject3Flag::HasClipActions)) clip_actions::ClipActionsStreamExt::read_clip_actions(
-            reader, file_->file_info.version, tag.clip_actions);
+        if (tag.flags.get(PlaceObject3Flag::HasClipActions))
+        {
+            tag.clip_actions = boxed<clip_actions::ClipActionsList>();
+            clip_actions::ClipActionsStreamExt::read_clip_actions(
+                reader, file_->file_info.version, *tag.clip_actions);
+        }
         return tag;
     }
 

@@ -37,7 +37,7 @@ namespace swf_reader::tags::display_list_tags
         u8 bitmap_cache;
         u8 visible;
         data::SwfRgba background_color;
-        clip_actions::ClipActionsList clip_actions;
+        Box<clip_actions::ClipActionsList> clip_actions = nullptr;
 
         SwfTagType get_type() const override
         {
