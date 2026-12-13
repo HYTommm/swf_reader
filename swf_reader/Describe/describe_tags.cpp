@@ -232,51 +232,66 @@ namespace swf_reader::describe
 
     void describe(const std::string_view name, const tags::display_list_tags::PlaceObject2Tag& tag, IFieldVisitor& v)
     {
+        using Flag = tags::display_list_tags::PlaceObject2Flag;
         v.begin_struct(name, "PlaceObject2Tag");
         v.field("flags", "PlaceObject2Flags", flags_value(tag.flags.flags, place_object2_flag_names));
         v.field("depth", "u16", value(tag.depth));
-        v.field("character_id", "u16", value(tag.character_id));
-        describe("matrix", tag.matrix, v);
-        if (tag.color_transform)
-        {
-            describe("color_transform", *tag.color_transform, v);
-        }
-        else
-        {
-            v.field("color_transform", "ColorTransformRgba", null_value());
-        }
-        v.field("ratio", "u16", value(tag.ratio));
-        v.field("name", "string", value(tag.name));
-        v.field("clip_depth", "u16", value(tag.clip_depth));
-        if (tag.clip_actions)
-        {
-            describe("clip_actions", *tag.clip_actions, v);
-        }
-        else
-        {
-            v.field("clip_actions", "ClipActionsList", null_value());
-        }
+        field_if(v, tag.flags.get(Flag::HasCharacter), "character_id", "u16",
+                 [&] { v.field("character_id", "u16", value(tag.character_id)); });
+        field_if(v, tag.flags.get(Flag::HasMatrix), "matrix", "SwfMatrix",
+                 [&] { describe("matrix", tag.matrix, v); });
+        field_if(v, tag.flags.get(Flag::HasColorTransform) && tag.color_transform != nullptr,
+                 "color_transform", "ColorTransformRgba",
+                 [&] { describe("color_transform", *tag.color_transform, v); });
+        field_if(v, tag.flags.get(Flag::HasRatio), "ratio", "u16",
+                 [&] { v.field("ratio", "u16", value(tag.ratio)); });
+        field_if(v, tag.flags.get(Flag::HasName), "name", "string",
+                 [&] { v.field("name", "string", value(tag.name)); });
+        field_if(v, tag.flags.get(Flag::HasClipDepth), "clip_depth", "u16",
+                 [&] { v.field("clip_depth", "u16", value(tag.clip_depth)); });
+        field_if(v, tag.flags.get(Flag::HasClipActions) && tag.clip_actions != nullptr,
+                 "clip_actions", "ClipActionsList",
+                 [&] { describe("clip_actions", *tag.clip_actions, v); });
         v.end_struct();
     }
 
     void describe(const std::string_view name, const tags::display_list_tags::PlaceObject3Tag& tag, IFieldVisitor& v)
     {
+        using Flag = tags::display_list_tags::PlaceObject3Flag;
         v.begin_struct(name, "PlaceObject3Tag");
         v.field("flags", "PlaceObject3Flags", flags_value(tag.flags.flags, place_object3_flag_names));
         v.field("depth", "u16", value(tag.depth));
-        v.field("character_id", "u16", value(tag.character_id));
-        describe("matrix", tag.matrix, v);
-        v.field("class_name", "string", value(tag.class_name));
-        describe("color_transform", tag.color_tranform, v);
-        v.field("ratio", "u16", value(tag.ratio));
-        v.field("name", "string", value(tag.name));
-        v.field("clip_depth", "u16", value(tag.clip_depth));
-        describe_filter_list("filters", tag.filters, v);
-        v.field("blend_mode", "BlendMode", enum_value(static_cast<std::int64_t>(tag.blend_mode), blend_mode_name(tag.blend_mode)));
-        v.field("bitmap_cache", "u8", value(tag.bitmap_cache));
-        v.field("visible", "u8", value(tag.visible));
-        describe("background_color", tag.background_color, v);
-        describe("clip_actions", tag.clip_actions, v);
+        field_if(v, tag.flags.get(Flag::HasClassName), "class_name", "string",
+                 [&] { v.field("class_name", "string", value(tag.class_name)); });
+        field_if(v, tag.flags.get(Flag::HasCharacter), "character_id", "u16",
+                 [&] { v.field("character_id", "u16", value(tag.character_id)); });
+        field_if(v, tag.flags.get(Flag::HasMatrix), "matrix", "SwfMatrix",
+                 [&] { describe("matrix", tag.matrix, v); });
+        field_if(v, tag.flags.get(Flag::HasColorTransform), "color_transform", "ColorTransformRgba",
+                 [&] { describe("color_transform", tag.color_tranform, v); });
+        field_if(v, tag.flags.get(Flag::HasRatio), "ratio", "u16",
+                 [&] { v.field("ratio", "u16", value(tag.ratio)); });
+        field_if(v, tag.flags.get(Flag::HasName), "name", "string",
+                 [&] { v.field("name", "string", value(tag.name)); });
+        field_if(v, tag.flags.get(Flag::HasClipDepth), "clip_depth", "u16",
+                 [&] { v.field("clip_depth", "u16", value(tag.clip_depth)); });
+        field_if(v, tag.flags.get(Flag::HasFilterList), "filters", "BaseFilter[]",
+                 [&] { describe_filter_list("filters", tag.filters, v); });
+        field_if(v, tag.flags.get(Flag::HasBlendMode), "blend_mode", "BlendMode",
+                 [&]
+                 {
+                     v.field("blend_mode", "BlendMode",
+                             enum_value(static_cast<std::int64_t>(tag.blend_mode), blend_mode_name(tag.blend_mode)));
+                 });
+        field_if(v, tag.flags.get(Flag::HasCacheAsBitmap), "bitmap_cache", "u8",
+                 [&] { v.field("bitmap_cache", "u8", value(tag.bitmap_cache)); });
+        field_if(v, tag.flags.get(Flag::HasVisible), "visible", "u8",
+                 [&] { v.field("visible", "u8", value(tag.visible)); });
+        field_if(v, tag.flags.get(Flag::HasOpaqueBackground), "background_color", "SwfRgba",
+                 [&] { describe("background_color", tag.background_color, v); });
+        field_if(v, tag.flags.get(Flag::HasClipActions) && tag.clip_actions != nullptr,
+                 "clip_actions", "ClipActionsList",
+                 [&] { describe("clip_actions", *tag.clip_actions, v); });
         v.end_struct();
     }
 
@@ -327,23 +342,31 @@ namespace swf_reader::describe
 
     void describe(const std::string_view name, const clip_actions::ClipActionRecord& record, IFieldVisitor& v)
     {
+        // A record with empty flags is the terminator and carries no body.
+        const bool has_body = !record.flags.is_empty();
         v.begin_struct(name, "ClipActionRecord");
         describe("flags", record.flags, v);
-        v.field("offset", "u32", value(record.offset));
-        v.field("key_code", "u8", value(record.key_code));
-        v.begin_list("actions", "ActionBase[]", record.actions.size());
-        for (const Box<actions::ActionBase>& action : record.actions)
-        {
-            if (action)
-            {
-                describe({}, *action, v);
-            }
-            else
-            {
-                v.field({}, "ActionBase", null_value());
-            }
-        }
-        v.end_list();
+        field_if(v, has_body, "offset", "u32",
+                 [&] { v.field("offset", "u32", value(record.offset)); });
+        field_if(v, record.flags.get(clip_actions::ClipEventFlag::KeyPress), "key_code", "u8",
+                 [&] { v.field("key_code", "u8", value(record.key_code)); });
+        field_if(v, has_body, "actions", "ActionBase[]",
+                 [&]
+                 {
+                     v.begin_list("actions", "ActionBase[]", record.actions.size());
+                     for (const Box<actions::ActionBase>& action : record.actions)
+                     {
+                         if (action)
+                         {
+                             describe({}, *action, v);
+                         }
+                         else
+                         {
+                             v.field({}, "ActionBase", null_value());
+                         }
+                     }
+                     v.end_list();
+                 });
         v.end_struct();
     }
 

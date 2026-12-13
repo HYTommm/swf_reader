@@ -38,11 +38,19 @@ namespace swf_reader::describe
         std::span<const FlagName> flags; // static table, valid for the process lifetime
     };
 
+    // Field is not part of the parsed data because the flag / optional that
+    // gates it was not set. Distinct from std::monostate, which means the
+    // field is present but its owner (null Box / optional) is empty.
+    struct Absent
+    {
+    };
+
     // Leaf values only. Nested structs and lists are expressed with
     // IFieldVisitor::begin_struct/begin_list instead of heap-owning variants,
     // so value construction and passing never allocate.
     using FieldValue = std::variant<
         std::monostate, // field is present but empty (null Box / optional)
+        Absent,         // field does not exist (gate flag not set)
         bool,
         std::int64_t,
         std::uint64_t,
@@ -85,6 +93,25 @@ namespace swf_reader::describe
     inline FieldValue value(const FlagsValue v) { return v; }
 
     inline FieldValue null_value() { return std::monostate{}; }
+    inline FieldValue absent_value() { return Absent{}; }
+
+    // Emits the field only when its gate is present; otherwise reports it as
+    // absent so consumers can tell a default-valued member from missing data.
+    // `describe_field` may emit any nested structure, list or leaf.
+    template <typename F>
+    void field_if(IFieldVisitor& visitor, const bool present,
+                  const std::string_view name, const std::string_view type,
+                  F&& describe_field)
+    {
+        if (present)
+        {
+            describe_field();
+        }
+        else
+        {
+            visitor.field(name, type, absent_value());
+        }
+    }
 
     constexpr FlagsValue flags_value(const std::uint64_t raw,
                                      const std::span<const FlagName> table) noexcept

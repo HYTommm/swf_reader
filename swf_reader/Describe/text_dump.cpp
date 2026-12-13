@@ -50,6 +50,7 @@ namespace swf_reader::describe
     {
         return std::visit(overloaded{
             [](std::monostate) { return std::string("<null>"); },
+            [](Absent) { return std::string("<absent>"); },
             [](bool b) { return std::string(b ? "true" : "false"); },
             [](std::int64_t i) { return std::to_string(i); },
             [](std::uint64_t u) { return std::to_string(u); },
